@@ -151,7 +151,7 @@ class GenerateExitStatusTests(unittest.IsolatedAsyncioTestCase):
                 self.peak_active = max(self.peak_active, self.active)
                 try:
                     await __import__("asyncio").sleep(0.01)
-                    return "export const metadata = {\n};\n\n" + ("translated content " * 8)
+                    return "export const metadata = {\n  title: \"Translated article\",\n  description: \"Translated article description\",\n  category: \"guide\",\n  date: \"2026-12-05\",\n};\n\n" + ("translated content " * 8)
                 finally:
                     self.active -= 1
 
@@ -163,7 +163,7 @@ class GenerateExitStatusTests(unittest.IsolatedAsyncioTestCase):
             en_dir.mkdir(parents=True)
             for index in range(3):
                 (en_dir / f"article-{index}.mdx").write_text(
-                    "export const metadata = {\n};\n\n" + ("English source content " * 8),
+                    "export const metadata = {\n  title: \"English article\",\n  description: \"English article description\",\n  category: \"guide\",\n  date: \"2026-12-05\",\n};\n\n" + ("English source content " * 8),
                     encoding="utf-8",
                 )
 
