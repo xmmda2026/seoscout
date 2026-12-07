@@ -55,8 +55,13 @@ def load_prompt_template(prompt_path: str = None) -> str:
 
 
 def clean_llm_output(content: str) -> str:
-    """Strip code fences (handles any language tag like ```javascript, ```mdx, etc.)."""
+    """Strip provider wrappers and code fences from translated MDX output."""
     content = content.strip()
+    if "<OutputText>" in content:
+        content = content.split("<OutputText>", 1)[1]
+        if "</OutputText>" in content:
+            content = content.split("</OutputText>", 1)[0]
+        content = content.strip()
     # Match opening code fence with optional language tag (e.g. ```javascript, ```mdx, ```markdown)
     if content.startswith('```'):
         first_newline = content.find('\n')

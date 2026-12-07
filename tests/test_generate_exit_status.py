@@ -10,7 +10,7 @@ from seoscout import cli
 from seoscout.core.config import Config
 from seoscout.core.llm_client import LLMClient
 from seoscout.generate import _build_repair_prompt, load_prompt_template, run_generate
-from seoscout.translate import run_translate
+from seoscout.translate import clean_llm_output, run_translate
 
 
 class InvalidArticleClient:
@@ -25,6 +25,16 @@ class InvalidArticleClient:
 
 
 class GenerateExitStatusTests(unittest.IsolatedAsyncioTestCase):
+    def test_clean_llm_output_unwraps_outputtext_before_metadata(self):
+        """Provider wrapper tags must not prevent a valid translated MDX document."""
+        wrapped = (
+            "<!-- provider preamble -->\n<OutputText>\n"
+            "export const metadata = {\n  title: \"Translated\",\n};\n\nBody\n"
+            "</OutputText>"
+        )
+
+        self.assertTrue(clean_llm_output(wrapped).startswith("export const metadata = {"))
+
     def test_llm_proxy_override_can_force_direct_or_proxy_and_fallback(self):
         """LLM routing can override the global proxy default without affecting it."""
         original = {
