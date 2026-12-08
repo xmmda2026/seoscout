@@ -44,8 +44,13 @@ def load_prompt_template(prompt_path: str = None) -> str:
 
 
 def clean_llm_output(content: str) -> str:
-    """Strip code fences and trim."""
+    """Strip provider wrappers, code fences, and surrounding whitespace."""
     content = content.strip()
+    if "<OutputText>" in content:
+        content = content.split("<OutputText>", 1)[1]
+        if "</OutputText>" in content:
+            content = content.split("</OutputText>", 1)[0]
+        content = content.strip()
     if content.startswith('```markdown'):
         content = content[len('```markdown'):].lstrip('\n')
     elif content.startswith('```md'):
