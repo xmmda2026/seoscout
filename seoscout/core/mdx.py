@@ -1,6 +1,7 @@
 """Validation helpers for LLM-generated MDX articles."""
 
 import re
+import unicodedata
 
 
 _METADATA_EXPORT = re.compile(r"^export const metadata[ \t]*=", re.MULTILINE)
@@ -21,11 +22,19 @@ def _metadata_fields(metadata_block: str) -> tuple[dict[str, str] | None, str]:
         if ":" not in stripped:
             return None, f"Invalid metadata line: {stripped}"
 
-        raw_key = stripped.split(":", 1)[0].strip()
+        original_key = stripped.split(":", 1)[0].strip()
+        raw_key = original_key
+        # Models occasionally add a combining accent to an otherwise ASCII
+        # metadata key (for example ``descriptión``).  Strip combining marks
+        # only; non-ASCII letters and homoglyphs still fail the ASCII check.
+        raw_key = "".join(
+            char for char in unicodedata.normalize("NFKD", raw_key) if not unicodedata.combining(char)
+        )
         if not _METADATA_KEY.fullmatch(raw_key):
             return None, f"Metadata key must be an ASCII identifier: {raw_key}"
 
-        match = _METADATA_FIELD.fullmatch(line)
+        normalized_line = line.replace(original_key, raw_key, 1)
+        match = _METADATA_FIELD.fullmatch(normalized_line)
         if match is None:
             return None, f"Invalid metadata field: {raw_key}"
         fields[match.group(1)] = match.group(2).rstrip(",").strip()
