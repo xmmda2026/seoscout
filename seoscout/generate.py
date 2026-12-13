@@ -202,6 +202,7 @@ async def run_generate(
     saved = 0
     failed = 0
     repair_prompts = []
+    original_prompts = {meta["output_path"]: prompt for prompt, meta in prompts}
 
     for meta, content in results:
         if not content:
@@ -220,7 +221,7 @@ async def run_generate(
             print(f"  ✅ {meta['slug']}.mdx")
         else:
             # Queue for repair
-            repair_prompt = _build_repair_prompt(prompt_template, meta, cleaned, err)
+            repair_prompt = _build_repair_prompt(original_prompts[meta["output_path"]], meta, cleaned, err)
             repair_prompts.append((repair_prompt, meta))
 
     # Repair pass
@@ -264,10 +265,9 @@ def _build_repair_prompt(template: str, meta: dict, content: str, error: str) ->
     """Build a repair prompt asking LLM to fix the invalid output."""
     keyword = meta.get('keyword', 'unknown')
     return (
-        f"The previous article draft for keyword \"{keyword}\" had issues:\n"
+        f"{template}\n\n"
+        f"The previous article draft for keyword \"{keyword}\" failed validation.\n"
         f"  Error: {error}\n\n"
-        f"Previous draft (for reference, do NOT repeat the same mistakes):\n"
-        f"{content[:2000]}\n\n"
         f"Regenerate a COMPLETE article from scratch. Fix the issues above.\n"
         f"Output ONLY valid MDX starting with `export const metadata = {{`.\n"
         f"Use exactly one `export const metadata` block.\n"
