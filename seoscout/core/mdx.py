@@ -12,6 +12,28 @@ _REQUIRED_METADATA_FIELDS = ("title", "description", "category", "date")
 _DATE_VALUE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
+def normalize_table_markup(content: str) -> str:
+    """Keep HTML line breaks and numeric comparisons readable in MDX tables."""
+    lines = content.splitlines(keepends=True)
+    fence = None
+    for index, line in enumerate(lines):
+        marker = re.match(r"^ {0,3}(`{3,}|~{3,})", line)
+        if marker:
+            if fence is None:
+                fence = marker[1]
+            elif marker[1].startswith(fence) and not line[marker.end():].strip():
+                fence = None
+            continue
+        if fence or not line.lstrip().startswith("|"):
+            continue
+        parts = re.split(r"(`+[^`]*`+)", line)
+        for i in range(0, len(parts), 2):
+            text = re.sub(r"(?<!\\)<br\s*>", "<br />", parts[i], flags=re.I)
+            parts[i] = re.sub(r"(?<!\\)<(?=[0-9])", "&lt;", text)
+        lines[index] = "".join(parts)
+    return "".join(lines)
+
+
 def _metadata_fields(metadata_block: str) -> tuple[dict[str, str] | None, str]:
     """Return metadata fields only when every key uses an ASCII JavaScript identifier."""
     fields = {}

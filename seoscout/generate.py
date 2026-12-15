@@ -15,7 +15,7 @@ from pathlib import Path
 
 from .core.config import Config
 from .core.llm_client import LLMClient
-from .core.mdx import validate_mdx_article
+from .core.mdx import normalize_table_markup, validate_mdx_article
 from .core.utils import load_json, save_json, ensure_dir
 
 
@@ -59,7 +59,7 @@ def clean_llm_output(content: str) -> str:
         content = content[3:].lstrip('\n')
     if content.rstrip().endswith('```'):
         content = content.rstrip()[:-3].rstrip()
-    return content
+    return normalize_table_markup(content)
 
 
 def validate_markdown(content: str) -> tuple:
