@@ -75,9 +75,15 @@ def clean_llm_output(content: str) -> str:
     return normalize_table_markup(content)
 
 
-def validate_markdown(content: str) -> tuple:
+def validate_markdown(content: str, lang_code: str = "") -> tuple:
     """Validate translated output before it is saved as an MDX article."""
-    return validate_mdx_article(content, minimum_length=100)
+    valid, error = validate_mdx_article(content, minimum_length=100)
+    if valid and lang_code.split("-")[0].lower() == "ja":
+        body = re.split(r"^};[ \t]*$", content, maxsplit=1, flags=re.MULTILINE)[-1]
+        # Catch Chinese prose returned for ja without counting Japanese metadata.
+        if re.search(r"[一-鿿]", body) and not re.search(r"[ぁ-ゖァ-ヺ]", body):
+            return False, "Japanese body has no hiragana or katakana. Translate the full body into Japanese."
+    return valid, error
 
 
 # ── main logic ──────────────────────────────────────────────────
@@ -241,7 +247,7 @@ async def run_translate(
                     continue
 
                 cleaned = clean_llm_output(content)
-                is_valid, err = validate_markdown(cleaned)
+                is_valid, err = validate_markdown(cleaned, lang_code)
 
                 if is_valid:
                     output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -260,7 +266,7 @@ async def run_translate(
                     )
                     if repaired:
                         cleaned = clean_llm_output(repaired)
-                        is_valid2, err2 = validate_markdown(cleaned)
+                        is_valid2, err2 = validate_markdown(cleaned, lang_code)
                         if is_valid2:
                             output_path.parent.mkdir(parents=True, exist_ok=True)
                             output_path.write_text(cleaned, encoding='utf-8')
