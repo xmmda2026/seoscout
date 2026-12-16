@@ -100,8 +100,11 @@ def validate_mdx_article(content: str, minimum_length: int) -> tuple[bool, str]:
     if not _DATE_VALUE.fullmatch(date_value):
         return False, "Metadata date must use YYYY-MM-DD"
 
-    if not normalized[metadata_end.end():].strip():
+    body = normalized[metadata_end.end():].strip()
+    if not body:
         return False, "Article body is missing after metadata export"
+    if re.search(r"""\bsrc\s*=\s*["']image_agent_tag_""", body, re.I):
+        return False, "Unresolved image_agent_tag placeholder: remove the image element"
 
     if len(normalized) < minimum_length:
         return False, f"Content too short ({len(normalized)} chars)"
